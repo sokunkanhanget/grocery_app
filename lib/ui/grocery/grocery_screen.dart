@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:grocery_project/models/grocery.dart';
 import 'package:grocery_project/service/grocery_service.dart';
+import 'package:grocery_project/ui/grocery/grocery_form.dart';
 import 'package:grocery_project/ui/grocery/grocery_tile.dart';
 
 class GroceryScreen extends StatefulWidget {
@@ -15,23 +16,28 @@ class GroceryScreen extends StatefulWidget {
 }
 
 class _GroceryScreenState extends State<GroceryScreen> {
-  void onCreateGrocery() {
-    // TODO Task 1.3 : open the GroceryForm in a modal bottom sheet
-    showModalButtonSheet(
+  void onCreateGrocery() async {
+    final newGrocery = await showModalBottomSheet<Grocery>(
       context: context,
-      isScrolledControlled: true,
-      
-    ),
+      isScrollControlled: true,
+      builder: (context) {
+        return const GroceryForm();
+      },
+    );
 
-    // TODO Part 3 : get the created grocery,
-    //   add it using the grocery service and refresh the screen
+    if (newGrocery == null) return;
+
+    widget.groceryService.addGrocery(newGrocery);
+    setState(() {});
   }
 
-  // TODO Part 4 : create onRemoveGrocery(Grocery grocery)
-  //   remove the grocery using the grocery service and refresh the screen
+  void onRemoveGrocery(Grocery grocery) {
+    widget.groceryService.removeGrocery(grocery.id);
+    setState(() {});
+  }
 
   Widget get content {
-    Widget content = const Center(child: Text('No items added yet.'));
+    Widget content = Center(child: Text('No items added yet.'));
 
     List<Grocery> allGrocery = widget.groceryService.groceries;
     if (allGrocery.isNotEmpty) {
@@ -40,8 +46,18 @@ class _GroceryScreenState extends State<GroceryScreen> {
         itemBuilder: (context, index) {
           Grocery grocery = widget.groceryService.groceries[index];
 
-          // TODO Part 4 : wrap the tile in a Dismissible to remove it on swipe
-          return GroceryTile(grocery: grocery);
+          return Dismissible(
+            key: ValueKey(grocery.id),
+            direction: DismissDirection.endToStart,
+            onDismissed: (_) => onRemoveGrocery(grocery),
+            background: Container(
+              alignment: Alignment.centerRight,
+              padding: EdgeInsets.only(right: 20),
+              color: Colors.red,
+              child: Icon(Icons.delete, color: Colors.white),
+            ),
+            child: GroceryTile(grocery: grocery),
+          );
         },
       );
     }
